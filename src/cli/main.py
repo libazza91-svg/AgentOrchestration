@@ -1,10 +1,27 @@
 """CLI entry point for the agent orchestrator."""
 
 import argparse
+import re
 import sys
 
 from src.common.config import Config
 from src.common.logging import configure_logging
+
+
+# UUID v4 pattern (hex, lowercase, with dashes in standard positions)
+_AGENT_ID_PATTERN = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+)
+
+
+def validate_agent_id(agent_id: str) -> str:
+    """Validate agent_id is a well-formed UUID, return it if valid."""
+    if not _AGENT_ID_PATTERN.match(agent_id):
+        raise SystemExit(
+            f"Invalid agent_id: '{agent_id}' — must be a UUID v4 "
+            f"(e.g. 123e4567-e89b-42d3-a456-426614174000)"
+        )
+    return agent_id
 
 
 def cli():
@@ -41,6 +58,7 @@ def cli():
     elif args.command == "status":
         print("Checking agent status...")
     elif args.command == "logs":
+        validate_agent_id(args.agent_id)
         print(f"Fetching logs for agent: {args.agent_id}")
     else:
         parser.print_help()
